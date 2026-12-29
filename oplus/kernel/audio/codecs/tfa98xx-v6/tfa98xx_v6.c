@@ -3258,6 +3258,7 @@ static int tfa98xx_set_stereo_ctl(struct snd_kcontrol *kcontrol,
 			}
 		}
 	}
+	tfa98xx_sync_count = 0;
 	mutex_unlock(&tfa98xx_mutex);
 
 	return 1;
@@ -4876,18 +4877,37 @@ static void tfa98xx_dsp_init(struct tfa98xx *tfa98xx)
 	if (sync) {
 		/* check if all devices have started */
 		bool do_sync;
+		int sync_target = tfa98xx_device_count;
+#ifdef OPLUS_ARCH_EXTENDS
+		struct tfa98xx *tmp;
+		int selected_count = 0;
+#endif
 		mutex_lock(&tfa98xx_mutex);
 
-		if (tfa98xx_sync_count < tfa98xx_device_count)
+#ifdef OPLUS_ARCH_EXTENDS
+		list_for_each_entry(tmp, &tfa98xx_device_list, list) {
+			if (tmp->flags & TFA98XX_FLAG_CHIP_SELECTED)
+				selected_count++;
+		}
+		if (selected_count > 0)
+			sync_target = selected_count;
+#endif
+
+		if (tfa98xx_sync_count < sync_target)
 			tfa98xx_sync_count++;
 
-		do_sync = (tfa98xx_sync_count >= tfa98xx_device_count);
+		do_sync = (tfa98xx_sync_count >= sync_target);
+		if (do_sync)
+			tfa98xx_sync_count = 0;
 		mutex_unlock(&tfa98xx_mutex);
 
 		/* when all devices have started then unmute */
 		if (do_sync) {
-			tfa98xx_sync_count = 0;
 			list_for_each_entry(tfa98xx, &tfa98xx_device_list, list) {
+#ifdef OPLUS_ARCH_EXTENDS
+				if (!(tfa98xx->flags & TFA98XX_FLAG_CHIP_SELECTED))
+					continue;
+#endif
 				mutex_lock(&tfa98xx->dsp_lock);
 				#ifndef OPLUS_ARCH_EXTENDS
 				/*Modify for calibrate*/
