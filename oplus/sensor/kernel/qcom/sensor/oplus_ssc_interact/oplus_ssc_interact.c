@@ -751,7 +751,8 @@ static void ssc_regiseter_lcd_notify_work(struct work_struct *work)
 		}
 	}
 
-	if ((!g_ssc_cxt->notify_work_regiseted || !g_ssc_cxt->notify_work_regiseted_second)
+	if ((!g_ssc_cxt->notify_work_regiseted ||
+		(g_ssc_cxt->is_fold_dev && !g_ssc_cxt->notify_work_regiseted_second))
 		&& g_ssc_cxt->notify_work_retry > 0) {
 		g_ssc_cxt->notify_work_retry--;
 		schedule_delayed_work(&g_ssc_cxt->regiseter_lcd_notify_work, msecs_to_jiffies(1000));
